@@ -1,4 +1,8 @@
-import type { GenericWebhookTopicMode, InboundWebhookKind } from '@lobechat/types';
+import type {
+  GenericWebhookTopicMode,
+  InboundWebhookChannelRouteInput,
+  InboundWebhookKind,
+} from '@lobechat/types';
 
 import { lambdaClient } from '@/libs/trpc/client';
 
@@ -56,6 +60,21 @@ class InboundWebhookService {
 
   listDeliveries = async (id: string, cursor?: { createdAt: string; id: string }) =>
     lambdaClient.inboundWebhook.listDeliveries.query({ cursor, id });
+
+  /**
+   * Add a Channel route to a webhook, or change one (`route.id`). An active route needs the
+   * webhook to auto-approve; `autoApprove` turns that on in the same write.
+   */
+  upsertRoute = async (id: string, route: InboundWebhookChannelRouteInput, autoApprove?: boolean) =>
+    lambdaClient.inboundWebhook.upsertRoute.mutate({
+      id,
+      route,
+      ...(autoApprove !== undefined && { autoApprove }),
+    });
+
+  /** Remove one Channel route; returns the webhook without it. */
+  removeRoute = async (id: string, routeId: string) =>
+    lambdaClient.inboundWebhook.removeRoute.mutate({ id, routeId });
 }
 
 export const inboundWebhookService = new InboundWebhookService();

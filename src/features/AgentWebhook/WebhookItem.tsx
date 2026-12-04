@@ -39,11 +39,14 @@ import {
 import ChannelTarget from '@/features/Automations/ChannelTarget';
 import { openRenameAutomationModal } from '@/features/Automations/RenameAutomationModal';
 import WorkspaceLink from '@/features/Workspace/WorkspaceLink';
+import { useChannelsEnabled } from '@/hooks/useChannelsEnabled';
 import { inboundWebhookService } from '@/services/inboundWebhook';
 import { densityTokens } from '@/styles/density.stylex';
 
 import DeliveryLog from './DeliveryLog';
 import { openWebhookKeyModal } from './KeyReveal';
+import { openWebhookRouteModal } from './RouteFormModal';
+import RouteList from './RouteList';
 import UsageGuide from './UsageGuide';
 import { openWebhookFormModal } from './WebhookFormModal';
 
@@ -122,6 +125,11 @@ const WebhookItem = memo<WebhookItemProps>(
     // can be deleted, not changed.
     const readOnly = !!source?.delivery;
     const canConfigure = item.canConfigure && !readOnly;
+    // Routes have their own editor, so they stay changeable on a webhook the Web otherwise only
+    // shows. They follow the Channel feature: without it there is nowhere to post.
+    const channelsEnabled = useChannelsEnabled();
+    const canAddRoute = !!source && item.canConfigure && channelsEnabled;
+    const hasRoutes = !!item.routes?.length;
     const active = pendingActive ?? item.status !== 'paused';
     const name = item.name?.trim() || t('webhook.defaultName');
     const toggle = (next: Section) =>
@@ -348,6 +356,8 @@ const WebhookItem = memo<WebhookItemProps>(
           </Text>
         )}
 
+        <RouteList agentId={agentId} canAdd={canAddRoute} item={item} onChange={onChange} />
+
         <Flexbox horizontal gap={8} wrap={'wrap'}>
           {item.canConfigure && (
             <Button
@@ -378,6 +388,17 @@ const WebhookItem = memo<WebhookItemProps>(
               onClick={() => toggle('deliveries')}
             >
               {t('webhook.actions.deliveries')}
+            </Button>
+          )}
+          {/* With routes, adding one sits on their list; before the first, the entry is one quiet
+              button, not an empty section on every webhook. */}
+          {canAddRoute && !hasRoutes && (
+            <Button
+              size={'small'}
+              variant={'ghost'}
+              onClick={() => openWebhookRouteModal({ agentId, item, onSaved: onChange })}
+            >
+              {t('webhook.route.add')}
             </Button>
           )}
         </Flexbox>
